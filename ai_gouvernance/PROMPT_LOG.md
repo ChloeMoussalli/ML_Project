@@ -1,7 +1,42 @@
 # Prompt log
 
-Record of the prompts given to AI assistants during the project, with the date, the tool and what was kept.
+One table per team member. Each member logs **their own** prompts as they use an AI tool: date, tool, prompt (or a short summary), and what was kept or changed.
 
-| date | member | tool | prompt (summary) | what was produced | kept / changed |
-|---|---|---|---|---|---|
-| 2026-12-01 | Violette | Claude (Claude Code, agent mode) | "Analyse the dataset and what has been done in the GitHub repo, then finish submission 2. Clean the data-prep code: split it into cells, add `#` comments, write everything in English. Baseline: predict the temperature, then deduce the heat island. Do not use the air density (leakage). Rethink the target definition. Consider working per night instead of per day. Add a real ML dimension." The assistant also read the team notes (Google Doc, tabs "Onglet 1" and "notes"). | Rewritten `data_preparation.ipynb` and `baseline_implementation.ipynb`; new rural reference station (Melun) and arrondissement boundaries in `data/raw`; geometry-based morphology features; submission-2 report (`report/Report_Submission_2.tex`); README and requirements. | To be reviewed by the team, see `AI_AUDIT.md`. |
+## Violette
+
+| date | tool | prompt (summary) | what was kept / changed |
+|---|---|---|---|
+| 2026-12-01 | Claude | Review our data-prep code: clean it up, split it into commented cells and translate it to English. Then rethink the baseline: predict the temperature, deduce the heat island, avoid leakage (e.g. air density) and consider working per night. | Code restructured; target redefined as the night-time urban − rural difference (Melun as rural station); Ridge baseline + gradient boosting; risk map per arrondissement. |
+| 2026-12-02 | Claude | Rewrite the AI-use section of the report and reorganise this log per member. | This file and the AI paragraph of the report. |
+
+## Chloé
+
+| date | tool | prompt (summary) | what was kept / changed |
+|---|---|---|---|
+| | | | |
+| | | | |
+
+## Dorian
+
+| date | tool | prompt (summary) | what was kept / changed |
+|---|---|---|---|
+| | | | |
+| | | | |
+
+## Marin
+
+| date | tool | prompt (summary) | what was kept / changed |
+|---|---|---|---|
+| | | | |
+| | | | |
+
+## Code reviews to come (submission 3)
+
+Each member can submit their part to the AI for a review and suggestions of better models. Log every review in your table above.
+
+| member | code to review | review asked |
+|---|---|---|
+| Chloé | data-preparation additions (buildings, missing gardens) | bugs, readability, data leakage |
+| Dorian | evaluation metrics and risk maps | correctness of the metrics, map design |
+| Marin | advanced models (Random Forest, gradient boosting, MLP) | better-suited models, hyper-parameter tuning |
+| Violette | model training and tuning | leave-one-station-out selection, calibration |

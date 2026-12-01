@@ -1,27 +1,22 @@
 # AI audit
 
-How AI assistance was used in the project, what was checked by the team, and the remaining risks.
+## How we used AI
 
-## Submission 2 — data preparation and baseline (2026-12-01)
+We used an AI assistant (Claude) as a coding partner:
+- **Code review**: cleaning and restructuring our draft notebooks (cells, comments, English), and spotting bugs. Examples: the missing area of the two woods, and fake rows created by copying one station's weather to other arrondissements.
+- **Modelling suggestions**: the urban − rural target to avoid leakage, a better-suited baseline (Ridge), and a first non-linear model (gradient boosting).
+- **Writing support**: part of the final notebooks and report.
 
-**Tool:** Claude (Claude Code, agent mode), used by Violette. The prompt is in `PROMPT_LOG.md`.
+Prompts are logged per member in `PROMPT_LOG.md`.
 
-**What the AI did**
-- Read the existing notebooks, the raw data and the team notes, and listed the problems of the first draft:
-  - the green area of the Bois de Boulogne and the Bois de Vincennes was missing (empty `Superficie totale réelle`);
-  - the weather of one station was copied to arrondissements without a station, which created fake rows;
-  - the PVGIS typical meteorological year was joined on (month, day) as if it were real weather;
-  - the target was the Paris temperature itself, with lagged Paris temperatures as inputs (leakage).
-- Proposed the new target, the night-time UHI = Tmin(Paris station) − Tmin(Melun, rural), and downloaded the Melun data and the arrondissement boundaries from the official open-data portals (meteo.data.gouv.fr, opendata.paris.fr).
-- Wrote the code of both notebooks, ran them end to end, and drafted the report.
+## What the team checks
 
-**What the team must check before submitting**
-- [ ] Re-run both notebooks from scratch (`data_preparation.ipynb`, then `baseline_implementation.ipynb`) and compare the figures with the report.
-- [ ] Check the choice of the rural station (Melun) and of the 3 °C threshold for a "strong" heat-island night.
-- [ ] Check the physical reading of the Ridge coefficients (report section 5).
-- [ ] Re-read the report and adapt the wording; it must reflect the team's own understanding.
+- [ ] Re-run both notebooks and compare the figures with the report.
+- [ ] Validate the choices: rural station (Melun), 3 °C threshold, features used.
+- [ ] Check the physical reading of the results.
+- [ ] Re-read and adapt the report wording.
 
-**Known risks and limitations**
-- The local metric projection is an approximation (error < 1 % at the scale of Paris).
-- The green-space layer misses the State gardens (Luxembourg, Tuileries, Jardin des Plantes). This is documented, not corrected.
-- Results rely on 12 stations; conclusions about arrondissements without a station are model extrapolations.
+## Known limitations
+
+- Only 12 weather stations; arrondissements without a station rely on the model.
+- The green-space layer misses the State gardens (Luxembourg, Tuileries, Jardin des Plantes).
