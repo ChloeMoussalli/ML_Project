@@ -1,0 +1,233 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---------------------------------------------------------------
+% Packages
+% ---------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{siunitx}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+
+\graphicspath{{figures/}}
+\sisetup{detect-all}
+\setlist{itemsep=2pt, topsep=4pt}
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{MACHINE LEARNING PROJECT}
+\lhead{Submission 2}
+\cfoot{\thepage}
+
+\hypersetup{colorlinks=true, linkcolor=black, urlcolor=blue}
+
+\begin{document}
+
+% ---------------------------------------------------------------
+% Title
+% ---------------------------------------------------------------
+\begin{center}
+    {\LARGE \textbf{Submission 2 --- Data Preparation and Baseline}}\\[6pt]
+    {\large Predicting the Night-time Urban Heat Island of Paris\\ from Regional Weather and Urban Morphology}\\[10pt]
+    Violette MESLON \quad Chloé MOUSSALLI \quad Marin MONJALOUS \quad Dorian OUCHET\\
+    EVD 1 --- ESILV\\
+    \url{https://github.com/ChloeMoussalli/ML_Project}
+\end{center}
+
+% ---------------------------------------------------------------
+\section{From submission 1 to a well-posed ML problem}
+% ---------------------------------------------------------------
+Submission 1 proposed to predict a heat-island probability for each arrondissement. While preparing the data we found that a first draft actually predicted the \emph{Paris temperature} using, among other inputs, the Paris temperature of the previous day. This has two problems:
+\begin{itemize}
+    \item \textbf{Leakage.} Any Paris temperature, or a quantity derived from it (air density $\rho = p/(R_d T)$, lagged temperature, \dots), gives the answer to the model.
+    \item \textbf{No heat island.} The heat island is by definition an \emph{urban minus rural} difference. Without a rural reference we only predict the regional weather.
+\end{itemize}
+We therefore added a rural reference station (Météo-France \emph{Melun}, 40\,km south-east of Paris, open fields) and redefined the target as the \textbf{night-time heat-island intensity}
+\begin{equation}
+    \Delta T_{night} = T_{min}^{\,\text{Paris station}} - T_{min}^{\,\text{Melun}} .
+\end{equation}
+The model only receives \textbf{physical drivers}: rural weather, season and urban morphology. From its prediction we derive (i) the probability of a \emph{strong} heat-island night $P(\Delta T_{night}\ge 3\,^\circ\text{C})$, the classification target of submission 1, (ii) the Paris temperature $\hat T_{min}^{Paris} = T_{min}^{rural} + \widehat{\Delta T}_{night}$, and (iii) a risk map for all arrondissements, including the ones without a station.
+
+\paragraph{Why the night?} The first draft worked day by day. Our data confirm that the urban--rural difference is small during the day (mean $+0.7\,^\circ$C, only 0.4\,\% of days above $+4\,^\circ$C) and large at night (mean $+2.0\,^\circ$C, 13\,\% of nights above $+4\,^\circ$C), see Figure~\ref{fig:nightday}. By day the sun heats city and countryside alike; at night the city releases the heat stored in stone and asphalt. We therefore work \textbf{per night}, using the daily minimum temperature.
+
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}{0.49\textwidth}
+        \includegraphics[width=\linewidth]{night_vs_day_uhi.png}
+        \caption{Urban--rural difference, night vs.\ day.}
+        \label{fig:nightday}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.49\textwidth}
+        \includegraphics[width=\linewidth]{uhi_per_station.png}
+        \caption{Mean night-time UHI per station.}
+        \label{fig:stations}
+    \end{subfigure}
+    \caption{The Paris heat island is a night-time and a local phenomenon.}
+\end{figure}
+
+% ---------------------------------------------------------------
+\section{Data preparation}
+% ---------------------------------------------------------------
+\subsection{Sources}
+\begin{center}
+\small
+\begin{tabular}{p{4.2cm}p{5.6cm}p{5.4cm}}
+\toprule
+\textbf{Data} & \textbf{Source} & \textbf{Use} \\
+\midrule
+Daily weather, Paris (dept 75) & meteo.data.gouv.fr, \texttt{Q\_75\_*\_RR-T-Vent} & City $T_{min}$, $T_{max}$ (target only) \\
+Daily weather, Melun (77306001) & meteo.data.gouv.fr, \texttt{Q\_77\_*} (2 files) & Rural reference + weather drivers \\
+Green spaces (2\,534 polygons) & opendata.paris.fr \texttt{espaces\_verts} & Green cover, large parks \\
+Road footprints (6\,625 polygons) & opendata.paris.fr \texttt{denominations-emprises-voies} & Mineral surface, avenues, quays \\
+Canals (62 polygons) & opendata.paris.fr \texttt{plan-de-voirie-voies-deau} & Distance to water \\
+Arrondissements (20 polygons) & opendata.paris.fr \texttt{arrondissements} & Grid, aggregation, maps \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Weather stations}
+The department-75 file contains 38 stations, most of them closed or rain-only. We keep the stations with daily $T_{min}$/$T_{max}$ over summers (May--September) 1990--2026. Two are excluded on physical grounds: \emph{Tour Eiffel} (sensor $\sim$300\,m above street level) and \emph{Paris-Montsouris-Double} (duplicate instrument). Values flagged as doubtful by Météo-France (quality code 2) are removed. The result is \textbf{12 stations} and \textbf{38\,538 station-nights}, with no duplicates. Each station is used at its true location. The first draft copied the weather of one station to arrondissements without a station; this created fake duplicate observations and is no longer done.
+
+\subsection{Rural weather drivers}
+The minimum temperature of day $D$ is reached at the end of the night $D-1\rightarrow D$. Its drivers are the previous afternoon (energy stored by the city) and the night itself (mixing and radiative cooling). From Melun we build: maximum temperature, 3-day mean maximum, sunshine duration and fraction, and temperature amplitude of day $D-1$; wind of days $D$ and $D-1$, mean humidity and sea-level pressure of day $D$; rain of $D$, $D-1$ and the 3 previous days. The season is encoded as $\sin$/$\cos$ of the day of year. The PVGIS \emph{typical meteorological year} used in the draft was dropped. It is a synthetic year, so joining it on (month, day) gave every summer the same fake radiation and wind.
+
+\subsection{Urban morphology from geometries}
+The draft aggregated attribute columns per arrondissement. We found that \texttt{Superficie totale réelle} is \emph{empty for the Bois de Boulogne and the Bois de Vincennes} (about 1\,700\,ha), so the 16\textsuperscript{th} and 12\textsuperscript{th} arrondissements looked almost mineral. Besides, a station feels its surroundings (a few hundred metres), not the average of an arrondissement. We therefore rebuilt every layer from its polygons (local metric projection, error $<1\,\%$) and computed, inside discs around any point:
+\begin{itemize}
+    \item green cover and road cover within 500\,m and 1\,km;
+    \item share of avenues and boulevards within 500\,m (ventilation corridors);
+    \item distance to the nearest park $>10$\,ha, to the Seine banks or a canal (the canal layer does not contain the Seine; the \emph{quai} roads are used as a proxy for its banks), and to the centre of Paris.
+\end{itemize}
+The same features are computed for the 12 stations and for a \textbf{250\,m grid of 1\,680 cells} covering Paris (Figure~\ref{fig:morpho}). This grid is what lets the model estimate the heat island where there is no station. The stations are over-represented in parks: Météo-France installs its sensors on lawns, away from walls. The most mineral areas (road cover $>35\,\%$) have no station.
+
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}{0.46\textwidth}
+        \includegraphics[width=\linewidth]{morphology_map.png}
+        \caption{Green spaces, roads, water and stations.}
+        \label{fig:morpho}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.52\textwidth}
+        \includegraphics[width=\linewidth]{uhi_vs_wind_sunshine.png}
+        \caption{Calm and sunny conditions favour strong UHI.}
+        \label{fig:physics}
+    \end{subfigure}
+    \caption{Morphology layers and physical sanity check of the target.}
+\end{figure}
+
+\subsection{Leakage policy}
+The feature list is checked by an assertion against a forbidden set: every Paris temperature (and the target), the rural $T_{min}$/$T_{max}$ of the same day (they are inside the target definition), and the station identity, coordinates and altitude (the model would memorise stations and could not be applied to the grid). The final model uses \textbf{22 features}: 14 weather/season features and 8 morphology features.
+
+% ---------------------------------------------------------------
+\section{Evaluation protocol}
+% ---------------------------------------------------------------
+\begin{itemize}
+    \item \textbf{Chronological split by year} (whole nights on one side only): train 1990--2014 (31\,855 rows, 11 stations), validation 2015--2019 (2\,399 rows) for hyper-parameters, test 2020--2026 (4\,284 rows, 4 stations, including Lariboisière, a station never seen in training).
+    \item \textbf{Leave-one-station-out} cross-validation on 1990--2019. It measures the error on an unseen location, which is exactly the situation of an arrondissement without a station.
+    \item \textbf{Metrics.} Regression: MAE, RMSE, $R^2$ on $\Delta T_{night}$. Classification (strong UHI night, 28.8\,\% of the nights): ROC-AUC, log-loss, Brier score, precision/recall/F1 at 0.5.
+\end{itemize}
+
+% ---------------------------------------------------------------
+\section{Baselines and first results}
+% ---------------------------------------------------------------
+\subsection{Regression of the night-time heat island}
+Ridge regression (with standardised inputs and median imputation) is the project baseline. The L2 penalty stabilises the coefficients of correlated features. We compare it with a naive mean, with the same Ridge restricted to weather features, and with a first non-linear model (\texttt{HistGradientBoostingRegressor}). All hyper-parameters are tuned on the validation set; the models are then refitted on 1990--2019.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lccc|c}
+\toprule
+\textbf{Model} & \textbf{MAE (°C)} & \textbf{RMSE (°C)} & $\mathbf{R^2}$ & \textbf{LOSO MAE (°C)} \\
+\midrule
+B0 naive mean & 1.550 & 1.970 & 0.000 & -- \\
+B1 Ridge, weather only & 1.456 & 1.918 & 0.052 & 1.304 \\
+\textbf{B2 Ridge, weather + morphology (baseline)} & \textbf{1.212} & \textbf{1.546} & \textbf{0.384} & \textbf{1.254} \\
+M1 gradient boosting (preview) & 1.015 & 1.288 & 0.573 & 1.021 \\
+\bottomrule
+\end{tabular}
+\caption{Test scores 2020--2026, and leave-one-station-out (LOSO) MAE on 1990--2019.}
+\label{tab:reg}
+\end{table}
+
+\textbf{Weather alone says how strong, not where.} Within each station, wind and humidity correlate at about $-0.3$ to $-0.5$ with $\Delta T_{night}$, and sunshine at $+0.3$ to $+0.4$. Yet the weather-only model explains almost none of the test variance. Most of the variance is \emph{between} locations: the station means range from $0.0\,^\circ$C at Longchamp to $+3.6\,^\circ$C at Lariboisière. Adding morphology raises $R^2$ from 0.05 to 0.38.
+
+\textbf{The heat island is multiplicative.} Gradient boosting is clearly better, including on unseen stations (LOSO 1.02 vs.\ 1.25\,°C). The effect of the weather depends on the place. Calm, clear nights widen the gap between a dense district and the countryside, but at Longchamp (an open racecourse) they cool the grass as much as the fields and the correlation with wind even becomes positive. An additive linear model cannot represent such weather~$\times$~morphology interactions. It also fails on mixed morphologies such as Auteuil (both green and road cover high: LOSO error 1.05 $\rightarrow$ 1.69\,°C).
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{test_predictions.png}
+    \caption{Test set: observed and predicted heat island, summer 2022 (left) and all station-nights (right).}
+\end{figure}
+
+\subsection{Strong heat-island nights (probabilistic classification)}
+We compare a constant base rate, a logistic regression on the same features (as planned in submission 1), and probabilities derived from the regression models assuming Gaussian errors, $P(\Delta T\ge 3) = 1-\Phi\big((3-\widehat{\Delta T})/\sigma\big)$, with $\sigma$ estimated on the validation residuals.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Model} & \textbf{ROC-AUC} & \textbf{Log-loss} & \textbf{Brier} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} \\
+\midrule
+C0 base rate & 0.500 & 0.601 & 0.205 & -- & 0.000 & 0.000 \\
+C1 logistic regression & 0.846 & 0.434 & 0.141 & 0.653 & 0.553 & 0.599 \\
+C2 from B2 Ridge & 0.844 & 0.446 & 0.146 & 0.668 & 0.421 & 0.517 \\
+C2 from M1 boosting & 0.870 & 0.393 & 0.128 & 0.709 & 0.584 & 0.641 \\
+\bottomrule
+\end{tabular}
+\caption{Strong heat-island nights ($\Delta T_{night}\ge 3\,^\circ$C), test set 2020--2026.}
+\end{table}
+
+\subsection{Back to the Paris temperature}
+Rebuilding $\hat T_{min}^{Paris} = T_{min}^{rural} + \widehat{\Delta T}_{night}$ gives an MAE of 1.21\,°C ($R^2=0.84$) with the baseline and 1.02\,°C ($R^2=0.89$) with gradient boosting. Simply copying the rural temperature already gives $R^2=0.49$, and adding the mean heat island gives $R^2=0.75$. This shows why the temperature itself is a misleading target: it rewards following the regional weather. The skill that matters, what the model learns about the city, is only visible on the difference.
+
+\subsection{Leakage check}
+Adding forbidden variables to the baseline inflates the test $R^2$: 0.38 $\rightarrow$ 0.43 with the same-night rural $T_{min}$, 0.45 with yesterday's Paris $T_{min}$, 0.52 with the Paris air density, and \textbf{0.93} with air density and rural $T_{min}$ together. With these two variables the model holds both terms of the target. This confirms the decision to exclude them.
+
+\subsection{Interpretation}
+The standardised Ridge coefficients follow the physics of the heat island. Humidity ($-0.35$\,°C per std) and wind ($-0.26$) reduce it; previous-day sunshine ($+0.22$) and the 3-day heat ($+0.15$) increase it. Road cover within 500\,m is the strongest morphology driver ($+0.38$); green cover and the distance to the centre reduce the heat island. Coefficients of correlated features must be read jointly: the previous-day maximum gets a negative coefficient despite a positive simple correlation, because the 3-day mean already carries the heat signal. For gradient boosting, the permutation importance puts the green cover and road cover within 500\,m first, then humidity, wind and previous-day heat.
+
+% ---------------------------------------------------------------
+\section{Heat-island risk per arrondissement}
+% ---------------------------------------------------------------
+The trained models are applied to the 1\,680 grid cells for every summer night of 2020--2026, and the predictions are averaged per arrondissement. Figure~\ref{fig:map} shows the \emph{hot nights} (rural maximum of the previous day $\ge 30\,^\circ$C, 166 nights). The central arrondissements (4\textsuperscript{th}, 8\textsuperscript{th}, 1\textsuperscript{st}, 2\textsuperscript{nd}, 3\textsuperscript{rd}) have the strongest predicted heat island ($\approx 3.7\,^\circ$C, probability of a strong UHI night $\approx 0.65$). The 12\textsuperscript{th} and 16\textsuperscript{th}, which contain the two woods, have the weakest ($\approx 2\,^\circ$C). The ranking hardly depends on the model: the Spearman correlation between the gradient-boosting and Ridge rankings is 0.94. Because no station lies in the most mineral districts, the map must be read as a relative ranking rather than as exact temperatures.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{uhi_risk_map.png}
+    \caption{Predicted night-time heat island on hot nights: 250\,m grid (left) and arrondissement means (right).}
+    \label{fig:map}
+\end{figure}
+
+% ---------------------------------------------------------------
+\section{Limitations and plan for submission 3}
+% ---------------------------------------------------------------
+\textbf{Limitations.}
+\begin{itemize}
+    \item Only 12 stations, hence only 12 distinct morphologies, and none in the most mineral districts.
+    \item The green-space layer only covers City-managed gardens. The Jardin du Luxembourg, the Tuileries and the Jardin des Plantes (State/Senate) are missing, so the Luxembourg station gets only 3\,\% green cover.
+    \item No building height or density yet; the distance to the centre is only a proxy.
+    \item The network shrinks after 2014: the test set relies on 4 stations.
+\end{itemize}
+\textbf{Next steps.}
+\begin{itemize}
+    \item Add building footprints/heights (APUR or IGN BD TOPO) and the missing gardens (OpenStreetMap).
+    \item Model weather~$\times$~morphology interactions explicitly (interaction terms, monotonic gradient boosting, Random Forest, MLP) and tune them with leave-one-station-out as the main criterion.
+    \item Calibrate the classifier (Platt / isotonic) and study the alert threshold for heat waves.
+\end{itemize}
+
+% ---------------------------------------------------------------
+\section*{Team contributions and use of AI}
+% ---------------------------------------------------------------
+Chloé: first data-preparation draft and repository management. Dorian: first baseline draft. Violette: rewrite of the data preparation and baseline for this submission. Marin: target definition discussions. The rewrite was done with the help of an AI assistant (Claude). The prompts, what was generated, and the checks left to the team are documented in \texttt{ai\_gouvernance/PROMPT\_LOG.md} and \texttt{AI\_AUDIT.md}.
+
+\end{document}

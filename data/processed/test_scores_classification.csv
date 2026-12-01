@@ -1,0 +1,5 @@
+,ROC-AUC,log-loss,Brier,precision,recall,F1
+C0 base rate,0.5,0.601,0.205,0.0,0.0,0.0
+C1 logistic regression,0.846,0.434,0.141,0.653,0.553,0.599
+C2 from B2 regression,0.844,0.446,0.146,0.668,0.421,0.517
+C2 from M1 regression,0.87,0.393,0.128,0.709,0.584,0.641
