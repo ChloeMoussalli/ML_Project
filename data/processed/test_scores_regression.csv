@@ -2,4 +2,4 @@
 B0 naive mean,1.55,1.97,-0.0
 B1 weather only (Ridge),1.456,1.918,0.052
 B2 weather + morphology (Ridge),1.212,1.546,0.384
-M1 gradient boosting,1.015,1.288,0.573
+M1 gradient boosting,1.025,1.298,0.566
