@@ -24,8 +24,8 @@ One table per team member. Each member logs **their own** prompts as they use an
 
 | date | tool | prompt (summary) | what was kept / changed |
 |---|---|---|---|
-| | | | |
-| | | | |
+| 2026-12-09 | GitHub Copilot | Review the repository and propose notebook cells to compare at least four relevant regression models for predicting night-time UHI, with a chronological evaluation, baseline comparison, and LOSO analysis. | Proposed an experimental workflow using Ridge, HistGradientBoosting, Random Forest, and Extra Trees, with a naive mean reference and regression metrics. Review and adapt the code and results before use. | 
+| 2026-12-09 | GitHub Copilot | Write explanatory Markdown cells in English to introduce each modeling code cell, and explain what LOSO is and why it is relevant. | Provided Markdown cell drafts and an explanation of LOSO as a complementary spatial-generalization evaluation. |
 
 ## Marin
 
