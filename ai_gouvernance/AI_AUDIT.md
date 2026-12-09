@@ -35,3 +35,5 @@ Prompts are logged per member in `PROMPT_LOG.md`.
 * **Known limitation & next step:**
   * `espaces_verts` covers only City of Paris green spaces, omitting State- or Senate-managed parks (Jardin du Luxembourg ≈ 23 ha, Tuileries, Jardin des Plantes) and resulting in ~3% green cover within 500 m of the Luxembourg station.
   * Official data is kept as-is for now; adding these parks from OpenStreetMap would be a great way of improving our project to gain accuracy
+
+* In 03_model_dvlp_experimentation.ipynb, the main issues are methodological: models appear to be trained on 1990–2014 only, without refitting on train + validation before the test, and repeated tuning on 2015–2019 may overadapt feature selection, hyperparameters, and ensemble weights. The internal early stopping should also be checked, as it may mix time periods. Finally, some target-day weather variables may only become available after the predicted night, so the prediction task should be clearly defined as either retrospective estimation or true forecasting.
