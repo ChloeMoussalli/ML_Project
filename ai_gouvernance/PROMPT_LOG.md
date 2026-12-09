@@ -13,7 +13,11 @@ One table per team member. Each member logs **their own** prompts as they use an
 
 | date | tool | prompt (summary) | what was kept / changed |
 |---|---|---|---|
-| | | | |
+
+| 2026-11-26 | Gemini | Start the data-preparation notebook: load multiple CSV files, clean missing/erroneous values, standardize formats, and build the initial dataset. | Kept CSV loading, cleaning, and dataset structuring steps; refined column filtering and leakage checks as the pipeline evolved. |
+
+| 2026-12-05 | Gemini | Build and run the data-prep and ML pipeline on the base notebooks (`uhi_station_night.csv`, 14 weather + 8 morphology features, chronological splits 1990–2014 / 2015–2019 / 2020–2026, no target/ID leakage), replace missing `CatBoost` with `ExtraTreesRegressor`, add engineered interaction features and `M5_Blend_ET_MLP_HGB`, fix runtime bugs (`KeyError`, `ValueError`, MLP convergence), and run monthly, regime, and station error analysis. | Kept the base notebooks structure and chronological split; kept `All_27` features, `M1_ExtraTrees_tuned`, `M2_HGB_tuned`, `M3_RandomForest`, `M4_MLP_tuned` (`max_iter=300`), and `M5_Blend_ET_MLP_HGB` (Test RMSE 1.3183 °C, R² 0.5522); updated markdown cells and documented extreme-UHI underprediction and station `75110001` errors. |
+
 | | | | |
 
 ## Dorian
