@@ -1,0 +1,23 @@
+feature,MAE_increase,std,group
+road_frac_1000m,0.1245,0.0029,morphology
+rural_humidity_pct,0.1048,0.0098,weather / season
+rural_wind_ms,0.0917,0.0043,weather / season
+road_frac_500m,0.0834,0.002,morphology
+green_frac_500m,0.0767,0.0029,morphology
+green_frac_1000m,0.0607,0.0025,morphology
+dist_center_m,0.0488,0.0022,morphology
+rural_sunshine_frac_prev_pct,0.0336,0.003,weather / season
+rural_wind_prev_ms,0.0208,0.0016,weather / season
+rural_rain_prev_mm,0.0187,0.0029,weather / season
+dist_large_park_m,0.0139,0.0004,morphology
+rural_sunshine_prev_h,0.0096,0.0017,weather / season
+rural_tmax_prev_c,0.0084,0.0024,weather / season
+rural_pressure_hpa,0.0061,0.0016,weather / season
+rural_amplitude_prev_c,0.006,0.0008,weather / season
+wide_road_frac_500m,0.004,0.0003,morphology
+doy_sin,0.004,0.001,weather / season
+dist_water_m,0.003,0.0002,morphology
+doy_cos,0.0023,0.001,weather / season
+rural_tmax_3d_mean_c,0.001,0.0012,weather / season
+rural_rain_mm,0.0002,0.0004,weather / season
+rural_rain_3d_mm,0.0001,0.0008,weather / season
